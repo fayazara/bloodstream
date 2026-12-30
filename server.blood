@@ -1,0 +1,522 @@
+/// The event loop. One thread owns every connection, so nothing here can deadlock, and no step
+/// waits on the network, the screen or the encoder.
+///
+/// Picture flow: ask the Mac layer for a frame, send it, and ask again only while
+/// few frames are on their way. A slow link therefore gets fewer, newer frames, never a backlog.
+namespace bloodstream
+
+priv const LISTENER: u64 = 1 << 40
+priv const WAKE: u64 = LISTENER + 1
+priv const SECOND: u64 = 1_000_000_000
+priv const WINDOW: u64 = 2
+priv const MAX_WINDOW: u64 = 8
+priv const FRESH: u64 = 90 * MS
+priv const MAX_CONNS: u64 = 32
+priv const MAX_CLIP: u64 = 1_048_576
+
+priv const PIECE: u64 = 65535
+priv const S_FRAME: u8 = 0x01
+priv const S_FRAME_END: u8 = 0x02
+priv const S_CHALLENGE: u8 = 0x80
+priv const S_WELCOME: u8 = 0x81
+priv const S_DENIED: u8 = 0x82
+priv const S_PONG: u8 = 0x83
+priv const S_CLIP: u8 = 0x84
+priv const S_STATUS: u8 = 0x85
+
+priv const DENIED_CODE: u8 = 1
+priv const DENIED_WAIT: u8 = 2
+priv const DENIED_MOVED: u8 = 3
+
+@derive(Copy, Eq)
+priv enum Stage {
+    Http
+    Challenged
+    Viewer
+    Leaving
+}
+
+priv struct Conn {
+    who: u64
+    stage: Stage
+    inbox: std.bytes.Bytes
+    outbox: std.bytes.Bytes
+    sent: u64
+    nonce: Vec<u8>
+    opened: u64
+    heard: u64
+}
+
+@derive(Copy)
+priv struct Flight {
+    seq: u32
+    at: u64
+    bytes: u64
+}
+
+pub struct Config {
+    pub port: u16
+    pub page: Vec<u8>
+    pub page_gz: Vec<u8>
+    pub code_path: str
+}
+
+priv struct Server {
+    cfg: Config
+    conns: Map<i32, Conn>
+    guard: Guard
+    viewer: i32 = -1
+    flights: Vec<Flight>
+    rate: Rate
+    cursor: bool = false
+    last_frame: u64 = 0
+    refined: bool = false
+    video: bool = false
+    status: u32 = 0
+    ticked: u64 = 0
+    scratch: std.bytes.Bytes
+}
+
+priv fn log(line: str) needs { std.sys.Stdio } { std.sys.Stdio.eprintln("bloodstream: $line") }
+
+// ---------------------------------------------------------------- sockets
+
+priv fn watch(mut poll: std.sys.Poller, fd: i32, raw: u64, writable: bool) -> bool needs { std.sys.Poll } {
+    let token = std.sys.Token { raw: raw }
+    let read = std.sys.Interest.of(.Readable)
+    let want = if writable { read.with(.Writable) } else { read }
+    try {
+        std.sys.Poll.modify(mut poll, fd, token, want)?
+        true
+    } catch {
+        std.sys.IoError { .. } => try {
+            std.sys.Poll.register(mut poll, fd, token, want)?
+            true
+        } catch { std.sys.IoError { .. } => false },
+    }
+}
+
+priv fn close_fd(mut poll: std.sys.Poller, fd: i32) needs { std.sys.Poll, std.sys.Net } {
+    std.sys.Poll.deregister(mut poll, fd) ?? ()
+    let f = std.os.from_raw(fd)
+    std.sys.Net.close_quiet(move f)
+}
+
+@derive(Copy)
+priv enum Io {
+    Moved(u64)
+    Blocked
+    Gone
+}
+
+priv fn io_of(e: std.sys.IoError) -> Io {
+    match e.kind {
+        .WouldBlock => .Blocked,
+        .Other(code) => if code == std.os.EINTR { .Blocked } else { .Gone },
+        _ => .Gone,
+    }
+}
+
+priv fn read_some(fd: i32, mut into: std.bytes.Bytes) -> Io needs { std.sys.Net } {
+    let f = std.os.from_raw(fd)
+    let got: Io = try {
+        let n = std.sys.Net.recv_upto(f, mut into, 65536)?
+        if n == 0 { .Gone } else { .Moved(n) }
+    } catch { e => io_of(e) }
+    let _ = std.os.into_raw(move f)
+    got
+}
+
+priv fn write_some(fd: i32, tx: std.bytes.Bytes, from: u64) -> Io needs { std.sys.Net } {
+    let f = std.os.from_raw(fd)
+    let put: Io = try { .Moved(std.sys.Net.send_from(f, tx, from)?) } catch { e => io_of(e) }
+    let _ = std.os.into_raw(move f)
+    put
+}
+
+/// Writes what it can. False when the connection is finished, by failure or by plan.
+priv fn flush(mut poll: std.sys.Poller, fd: i32, mut c: Conn) -> bool needs { std.sys.Poll, std.sys.Net } {
+    while c.sent < c.outbox.len() {
+        match write_some(fd, c.outbox, c.sent) {
+            .Moved(n) => c.sent += n,
+            .Blocked => return watch(mut poll, fd, fd.to_u64(), true),
+            .Gone => return false,
+        }
+    }
+    c.outbox.clear()
+    c.sent = 0
+    if c.stage == .Leaving { return false }
+    watch(mut poll, fd, fd.to_u64(), false)
+}
+
+priv fn send(mut c: Conn, kind: u8, body: [u8]) {
+    push_frame_head(mut c.outbox, body.len() + 1)
+    c.outbox.push_byte(kind)
+    c.outbox.push_bytes(body)
+}
+
+priv fn deny(mut c: Conn, why: u8, secs: u64) {
+    let body: [u8; 2] = [why, std.num.min(secs, 255).to_u8()]
+    send(mut c, S_DENIED, body)
+    c.stage = .Leaving
+}
+
+// ---------------------------------------------------------------- http
+
+priv fn respond(mut c: Conn, status: str, kind: str, gzip: bool, body: [u8]) {
+    c.outbox.push_str("HTTP/1.1 $status\r\nContent-Type: $kind\r\nContent-Length: ")
+    c.outbox.push_u64(body.len())
+    if gzip { c.outbox.push_str("\r\nContent-Encoding: gzip") }
+    c.outbox.push_str("\r\nVary: Accept-Encoding\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff")
+    c.outbox.push_str("\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY")
+    c.outbox.push_str("\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'self' ws:; manifest-src data:; base-uri 'none'; form-action 'none'")
+    c.outbox.push_str("\r\nConnection: close\r\n\r\n")
+    c.outbox.push_bytes(body)
+    c.stage = .Leaving
+}
+
+priv fn plain(mut c: Conn, status: str) { respond(mut c, status, "text/plain", false, std.bytes.of_str(status)) }
+
+priv fn on_http(cfg: Config, mut c: Conn) needs { std.sys.Random } {
+    let h = match read_head(c.inbox.view_of()) {
+        .More => return,
+        .Bad => { plain(mut c, "400 Bad Request"); return },
+        .Got(head) => head,
+    }
+    c.inbox.consume(h.len)
+    if !host_ok(h.host) { plain(mut c, "403 Forbidden"); return }
+    if h.method != "GET" { plain(mut c, "405 Method Not Allowed"); return }
+    if h.path == "/ws" {
+        if !h.upgrade || h.ws_key == "" { plain(mut c, "400 Bad Request"); return }
+        if !origin_ok(h.host, h.origin) { plain(mut c, "403 Forbidden"); return }
+        let nonce = std.sys.Random.bytes(16) catch { std.os.Errno { .. } => { plain(mut c, "500 Internal Server Error"); return } }
+        c.outbox.push_str("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ")
+        c.outbox.push_str(accept_key(h.ws_key))
+        c.outbox.push_str("\r\n\r\n")
+        send(mut c, S_CHALLENGE, nonce)
+        c.nonce = move nonce
+        c.stage = .Challenged
+    } else if h.path == "/" || h.path.starts_with("/?") {
+        if h.gzip {
+            respond(mut c, "200 OK", "text/html; charset=utf-8", true, cfg.page_gz)
+        } else {
+            respond(mut c, "200 OK", "text/html; charset=utf-8", false, cfg.page)
+        }
+    } else if h.path == "/health" {
+        plain(mut c, "200 OK")
+    } else {
+        plain(mut c, "404 Not Found")
+    }
+}
+
+// ---------------------------------------------------------------- the viewer
+
+priv fn b2i(b: bool) -> i32 { if b { 1 } else { 0 } }
+
+priv fn ask_frame(s: Server, full: bool, refine: bool) needs { Mac } {
+    Mac.video(b2i(s.video), s.rate.kbps)
+    Mac.request(s.rate.quality, b2i(full), b2i(refine))
+}
+
+/// Whether another frame may set off. A link that is only far away gets more in flight; one that
+/// is falling behind does not.
+priv fn room(s: Server, now: u64) -> bool {
+    let n = s.flights.len()
+    n < WINDOW || (n < MAX_WINDOW && now < s.flights[0].at + FRESH)
+}
+
+/// Ends the viewer's session: lets go of held keys and stops capture.
+priv fn viewer_left(mut s: Server) needs { Mac } {
+    s.viewer = -1
+    s.flights.clear()
+    Mac.release_all()
+    Mac.reset()
+    Mac.capture(0, 0, 100)
+}
+
+priv fn hang_up(mut s: Server, mut poll: std.sys.Poller, fd: i32) needs { std.sys.Poll, std.sys.Net, Mac } {
+    let _ = s.conns.remove(fd)
+    if s.viewer == fd { viewer_left(mut s) }
+    close_fd(mut poll, fd)
+}
+
+priv fn on_hello(mut s: Server, mut poll: std.sys.Poller, fd: i32, mut c: Conn, m: [u8], now: u64) needs { std.sys.Poll, std.sys.Net, std.sys.Fs, std.sys.Stdio, Mac } {
+    let wait = s.guard.wait(c.who, now)
+    if wait > 0 { deny(mut c, DENIED_WAIT, wait); return }
+    let code = normal_code(std.sys.Fs.read_text(s.cfg.code_path) catch { _ => {
+        log("cannot read the access code")
+        ""
+    } })
+    if m.len() != 35 || !proves(code, c.nonce, m[3..35]) {
+        s.guard.failed(c.who, now)
+        log("wrong access code")
+        deny(mut c, DENIED_CODE, 0)
+        return
+    }
+    s.guard.passed(c.who)
+    // The newest viewer wins, so a dead connection can never keep you out.
+    let old = s.viewer
+    if old >= 0 {
+        viewer_left(mut s)
+        let held = s.conns.remove(old)
+        if held is .Some(o) {
+            let prev = o
+            deny(mut prev, DENIED_MOVED, 0)
+            if flush(mut poll, old, mut prev) { s.conns.insert(old, move prev) } else { close_fd(mut poll, old) }
+        }
+    }
+    c.stage = .Viewer
+    s.viewer = fd
+    s.cursor = (m[1] & 1) != 0
+    s.video = (m[1] & 2) != 0
+    s.rate = Rate.for_mode(mode_of(m[2]))
+    s.refined = false
+    s.last_frame = now
+    s.status = Mac.status()
+    let body = std.bytes.Bytes.new()
+    body.push_byte(s.status.to_u8())
+    body.push_u32_le(build_of(s.cfg.page))
+    send(mut c, S_WELCOME, body.view_of())
+    Mac.clip_mark()
+    Mac.capture(1, b2i(s.cursor), s.rate.scale)
+    ask_frame(s, true, false)
+    log("viewer connected")
+}
+
+/// A fingerprint of the page, so an open tab can tell that it is out of date (FNV-1a).
+priv fn build_of(page: [u8]) -> u32 {
+    let h: u64 = 0x811c9dc5
+    for b in page { h = ((h ^ b.to_u64()) * 0x01000193) & 0xffffffff }
+    h.to_u32()
+}
+
+priv fn mode_of(b: u8) -> Mode {
+    match b { 1 => .Sharp, 2 => .Fast, _ => .Auto }
+}
+
+priv fn on_ack(mut s: Server, seq: u32, now: u64) needs { Mac } {
+    let before = s.rate.scale
+    let rest: Vec<Flight> = []
+    for f in s.flights {
+        if f.seq == seq {
+            if s.video { s.rate.delivered(now - f.at, f.bytes) } else { s.rate.painted(now - f.at) }
+        } else if f.seq > seq { rest.push(f) }
+    }
+    s.flights = move rest
+    if s.rate.scale != before { Mac.capture(1, b2i(s.cursor), s.rate.scale) }
+    if room(s, now) { ask_frame(s, false, false) }
+}
+
+priv fn on_viewer(mut s: Server, mut c: Conn, m: [u8], now: u64) needs { Mac } {
+    let n = m.len()
+    match m[0] {
+        0x02 => if n == 5 { on_ack(mut s, le32(m, 1), now) },
+        0x03 => if n == 5 { send(mut c, S_PONG, m[1..5]) },
+        0x10 => if n == 6 { Mac.move_to(le16(m, 1), le16(m, 3), m[5].to_u32()) },
+        0x11 => if n == 9 {
+            let mods = m[8].to_u32()
+            Mac.move_to(le16(m, 4), le16(m, 6), mods)
+            Mac.button(m[1].to_u32(), m[2].to_i32(), m[3].to_u32(), mods)
+        },
+        0x12 => if n == 6 { Mac.scroll(le_i16(m, 1), le_i16(m, 3), m[5].to_u32()) },
+        0x13 => if n == 4 { Mac.key(m[1].to_u32(), m[2].to_i32(), m[3].to_u32()) },
+        0x14 => if n > 1 { Mac.text(m[1..n]) },
+        0x15 => if n > 1 {
+            Mac.clip_set(m[1..n])
+            Mac.key(9, 1, 8)
+            Mac.key(9, 0, 8)
+        },
+        0x16 => if n == 2 {
+            s.rate = Rate.for_mode(mode_of(m[1]))
+            Mac.capture(1, b2i(s.cursor), s.rate.scale)
+            ask_frame(s, true, false)
+        },
+        0x17 => Mac.release_all(),
+        0x18 => ask_frame(s, true, false),
+        0x19 => Mac.ask_permissions(),
+        _ => (),
+    }
+}
+
+/// Handles every whole message in the inbox. False when the connection should close now.
+priv fn on_messages(mut s: Server, mut poll: std.sys.Poller, fd: i32, mut c: Conn, now: u64) -> bool needs { std.sys.Poll, std.sys.Net, std.sys.Fs, std.sys.Stdio, Mac } {
+    let at: u64 = 0
+    while c.stage == .Challenged || c.stage == .Viewer {
+        match read_frame(c.inbox.view_range(at, c.inbox.len())) {
+            .More => break,
+            .Bad | .Close => return false,
+            .Control { used } => at += used,
+            .Message { body, used } => {
+                at += used
+                if body.len() == 0 { return false }
+                if c.stage == .Viewer {
+                    on_viewer(mut s, mut c, body, now)
+                } else if body[0] == 0x01 {
+                    on_hello(mut s, mut poll, fd, mut c, body, now)
+                } else {
+                    return false
+                }
+            },
+        }
+    }
+    c.inbox.consume(at)
+    true
+}
+
+// ---------------------------------------------------------------- events
+
+priv fn accept_all(mut s: Server, mut poll: std.sys.Poller, listener: i32, now: u64) needs { std.sys.Poll, std.sys.Net, Mac } {
+    loop {
+        let l = std.os.from_raw(listener)
+        let next: Option<std.os.Fd> = try { .Some(std.sys.Net.accept_nonblocking(l)?) } catch { std.sys.IoError { .. } => .None }
+        let _ = std.os.into_raw(move l)
+        match next {
+            .None => break,
+            .Some(client) => {
+                let fd = std.os.into_raw(move client)
+                let who = Mac.local_peer(fd)
+                if who == 0 || s.conns.len() >= MAX_CONNS || !watch(mut poll, fd, fd.to_u64(), false) {
+                    close_fd(mut poll, fd)
+                    continue
+                }
+                Mac.tune_socket(fd)
+                s.conns.insert(fd, Conn { who: who, stage: .Http, inbox: std.bytes.Bytes.new(), outbox: std.bytes.Bytes.new(), sent: 0, nonce: [], opened: now, heard: now })
+            },
+        }
+    }
+}
+
+priv fn on_client(mut s: Server, mut poll: std.sys.Poller, fd: i32, ev: std.sys.PollEvent, now: u64) needs { std.sys.Poll, std.sys.Net, std.sys.Fs, std.sys.Random, std.sys.Stdio, Mac } {
+    let .Some(c) = s.conns.remove(fd) else { return }
+    let open = !ev.error
+    if open && ev.readable {
+        match read_some(fd, mut c.inbox) {
+            .Moved(_) => {
+                c.heard = now
+                if c.stage == .Http { on_http(s.cfg, mut c) }
+                open = on_messages(mut s, mut poll, fd, mut c, now)
+            },
+            .Blocked => (),
+            .Gone => open = false,
+        }
+    } else if ev.hangup {
+        open = false
+    }
+    if open { open = flush(mut poll, fd, mut c) }
+    if open {
+        s.conns.insert(fd, move c)
+    } else {
+        hang_up(mut s, mut poll, fd)
+    }
+}
+
+/// Queues bytes for the viewer and starts sending them.
+priv fn to_viewer(mut s: Server, mut poll: std.sys.Poller, kind: u8, body: [u8]) needs { std.sys.Poll, std.sys.Net, Mac } {
+    let fd = s.viewer
+    let .Some(c) = s.conns.remove(fd) else { return }
+    if kind == S_FRAME {
+        // In pieces, so the page can tell a slow link that still moves from a dead one.
+        let at: u64 = 0
+        while at < body.len() {
+            let end = std.num.min(at + PIECE, body.len())
+            send(mut c, if end == body.len() { S_FRAME_END } else { S_FRAME }, body[at..end])
+            at = end
+        }
+    } else {
+        send(mut c, kind, body)
+    }
+    if flush(mut poll, fd, mut c) { s.conns.insert(fd, move c) } else { hang_up(mut s, mut poll, fd) }
+}
+
+priv fn on_wake(mut s: Server, mut poll: std.sys.Poller, now: u64) needs { std.sys.Poll, std.sys.Net, Mac } {
+    Mac.drain_wake()
+    let n = Mac.pending_len().to_u64()
+    if n == 0 { return }
+    if s.viewer < 0 { Mac.reset(); return }
+    let msg = std.mem.take(mut s.scratch)
+    msg.resize(n, 0)
+    let got = Mac.take(mut msg.slice_mut(0, n)).to_u64()
+    if got == n && n > 12 {
+        s.flights.push(Flight { seq: le32(msg.view_of(), 2), at: now, bytes: n })
+        s.last_frame = now
+        s.refined = false
+        to_viewer(mut s, mut poll, S_FRAME, msg.view_of())
+        if s.viewer >= 0 && room(s, now) { ask_frame(s, false, false) }
+    }
+    s.scratch = move msg
+}
+
+/// Four times a second: drop the silent, sharpen a still picture, pass on clipboard and status.
+priv fn on_tick(mut s: Server, mut poll: std.sys.Poller, now: u64) needs { std.sys.Poll, std.sys.Net, std.sys.Stdio, Mac } {
+    let drop: Vec<i32> = []
+    s.conns.for_each { fd, c =>
+        let limit: u64 = if c.stage == .Viewer { 6 * SECOND } else { 8 * SECOND }
+        let since = if c.stage == .Viewer { c.heard } else { c.opened }
+        if now > since + limit { drop.push(fd) }
+    }
+    if s.viewer >= 0 && s.flights.len() > 0 && now > s.flights[0].at + 20 * SECOND { drop.push(s.viewer) }
+    for fd in drop {
+        if s.conns.contains(fd) {
+            if fd == s.viewer { log("viewer went quiet, closing") }
+            hang_up(mut s, mut poll, fd)
+        }
+    }
+    if s.viewer < 0 { return }
+    if s.flights.len() == 0 && !s.refined && now > s.last_frame + 300 * MS {
+        s.refined = true
+        ask_frame(s, false, true)
+    }
+    let status = Mac.status()
+    if status != s.status {
+        s.status = status
+        let body: [u8; 1] = [status.to_u8()]
+        to_viewer(mut s, mut poll, S_STATUS, body)
+    }
+    let clip = std.bytes.Bytes.zeroed(MAX_CLIP)
+    let n = Mac.clip_take(mut clip.slice_mut(0, MAX_CLIP)).to_u64()
+    if n > 0 && s.viewer >= 0 { to_viewer(mut s, mut poll, S_CLIP, clip.view_range(0, n)) }
+}
+
+/// Serves until waiting for events fails, and returns that failure.
+priv fn run(mut s: Server, mut poll: std.sys.Poller, listener: i32) -> std.sys.IoError needs { std.sys.Poll, std.sys.Net, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Stdio, Mac } {
+    let ready = Vec.with_capacity(std.sys.POLL_BATCH)
+    loop {
+        let failed: Option<std.sys.IoError> = try {
+            let _ = std.sys.Poll.wait(mut poll, mut ready, .Some(250 * MS))?
+            .None
+        } catch { e => .Some(e) }
+        if failed is .Some(e) { return e }
+        let now = std.sys.Clock.now()
+        for i in 0..ready.len() {
+            let ev = ready[i]
+            let raw = ev.token.raw
+            if raw == LISTENER {
+                accept_all(mut s, mut poll, listener, now)
+            } else if raw == WAKE {
+                on_wake(mut s, mut poll, now)
+            } else {
+                on_client(mut s, mut poll, raw.to_i32(), ev, now)
+            }
+        }
+        if now > s.ticked + 250 * MS {
+            s.ticked = now
+            on_tick(mut s, mut poll, now)
+        }
+    }
+}
+
+pub fn serve(move cfg: Config) needs { std.sys.Poll, std.sys.Net, std.sys.Fs, std.sys.Clock, std.sys.Random, std.sys.Stdio, Mac } fails { std.sys.IoError } {
+    let port = cfg.port
+    let addr = std.sys.SocketAddr.V6 { ip: std.sys.Ipv6Addr.UNSPECIFIED, port: port }
+    let listener = std.sys.Net.listen(addr, std.sys.ListenOptions { v6_only: .Some(false) })?
+    std.sys.Net.set_nonblocking(listener, true) ?? ()
+    let raw = std.os.into_raw(move listener)
+    let poll = std.sys.Poll.open()?
+    let wake = Mac.init()
+    if wake < 0 || !watch(mut poll, raw, LISTENER, false) || !watch(mut poll, wake, WAKE, false) {
+        fail std.sys.io(.Invalid, "event queue")
+    }
+    log("serving on port $port")
+    let s = Server { cfg: move cfg, conns: Map.new(), guard: Guard.new(), flights: [], rate: Rate {}, scratch: std.bytes.Bytes.new() }
+    fail run(mut s, mut poll, raw)
+}

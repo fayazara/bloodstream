@@ -1,0 +1,45 @@
+namespace bloodstream
+
+test "slow frames cut quality, then size" {
+    let r = Rate.for_mode(.Auto)
+    for i in 0..10 { r.painted(400 * MS) }
+    assert r.quality == 30
+    assert r.scale == 50
+}
+
+test "quick frames bring quality and size back" {
+    let r = Rate.for_mode(.Auto)
+    for i in 0..10 { r.painted(700 * MS) }
+    for i in 0..400 { r.painted(30 * MS) }
+    assert r.scale == 100
+    assert r.quality == 80
+}
+
+test "sharp keeps full size and readable text" {
+    let r = Rate.for_mode(.Sharp)
+    for i in 0..50 { r.painted(2000 * MS) }
+    assert r.scale == 100 && r.quality == 60
+}
+
+test "quality stays in range for any timings" (seed: u64, mut random: std.Tape) {
+    let r = Rate.for_mode(.Auto)
+    for i in 0..60 { r.painted(random.pick(1500) * MS) }
+    assert r.quality >= 30 && r.quality <= 80
+    assert r.scale == 50 || r.scale == 100
+}
+
+test "late video frames cut the bit rate once per queue" {
+    let r = Rate.for_mode(.Auto)
+    for i in 0..8 { r.delivered(300 * MS, 40000) }
+    assert r.kbps == 11250
+    for i in 0..200 { r.delivered(900 * MS, 40000) }
+    assert r.kbps == 2000
+}
+
+test "the bit rate climbs only while it is used" {
+    let r = Rate.for_mode(.Auto)
+    for i in 0..500 { r.delivered(20 * MS, 300) }
+    assert r.kbps == 15000
+    for i in 0..500 { r.delivered(20 * MS, 90000) }
+    assert r.kbps == 40000
+}

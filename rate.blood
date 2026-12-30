@@ -1,0 +1,83 @@
+/// Picks image quality and size from how long each frame takes to be painted by the viewer.
+/// Slow frames cut quality at once; it climbs back slowly, so a shaky link does not oscillate.
+namespace bloodstream
+
+pub const MS: u64 = 1_000_000
+priv const SLOW_NS: u64 = 150_000_000
+priv const VERY_SLOW_NS: u64 = 450_000_000
+priv const QUICK_NS: u64 = 80_000_000
+priv const MIN_QUALITY: u32 = 30
+priv const MAX_QUALITY: u32 = 80
+
+@derive(Copy, Eq, Show)
+pub enum Mode {
+    Auto
+    Sharp
+    Fast
+}
+
+@derive(Copy)
+pub struct Rate {
+    pub mode: Mode = .Auto
+    pub quality: u32 = 60
+    pub scale: u32 = 100
+    pub quick: u32 = 0
+    pub slow: u32 = 0
+    pub kbps: u32 = 15000
+    pub hold: u32 = 0
+}
+
+pub fn Rate.for_mode(mode: Mode) -> Rate {
+    match mode {
+        .Auto => Rate { mode: mode },
+        .Sharp => Rate { mode: mode, quality: 75, kbps: 20000 },
+        .Fast => Rate { mode: mode, quality: 45, scale: 50, kbps: 6000 },
+    }
+}
+
+/// Records one painted frame. `elapsed` runs from sending it to the viewer saying it is on screen.
+pub fn Rate.painted(mut r: Rate, elapsed: u64) {
+    if elapsed > SLOW_NS {
+        r.quick = 0
+        r.slow += 1
+        let cut: u32 = if elapsed > VERY_SLOW_NS { 20 } else { 8 }
+        let floor: u32 = if r.mode == .Sharp { 60 } else { MIN_QUALITY }
+        r.quality = if r.quality > floor + cut { r.quality - cut } else { floor }
+        if r.mode == .Auto && r.quality == MIN_QUALITY && r.slow >= 4 { r.scale = 50 }
+        return
+    }
+    r.slow = 0
+    if elapsed > QUICK_NS {
+        r.quick = 0
+        return
+    }
+    r.quick += 1
+    let ceiling: u32 = if r.mode == .Fast { 60 } else { MAX_QUALITY }
+    if r.quick % 10 == 0 && r.quality < ceiling {
+        r.quality = std.num.min(r.quality + 5, ceiling)
+    }
+    if r.mode == .Auto && r.scale < 100 && r.quick >= 150 {
+        r.scale = 100
+        r.quality = 45
+        r.quick = 0
+    }
+}
+
+/// Records one video frame of `bytes` the viewer has received. The bit rate drops when frames
+/// queue up on the way, and climbs only while the picture really uses what it has.
+pub fn Rate.delivered(mut r: Rate, elapsed: u64, bytes: u64) {
+    let floor: u32 = if r.mode == .Sharp { 6000 } else { 2000 }
+    let ceiling: u32 = if r.mode == .Fast { 10000 } else { 40000 }
+    if r.hold > 0 { r.hold -= 1 }
+    if elapsed > SLOW_NS {
+        // Frames already on the way are late for the same reason: count them once.
+        if r.hold == 0 {
+            let part: u32 = if elapsed > VERY_SLOW_NS { 50 } else { 75 }
+            r.kbps = std.num.max(r.kbps * part / 100, floor)
+            r.hold = 8
+        }
+        return
+    }
+    let busy = bytes * 8 * 60 > r.kbps.to_u64() * 500
+    if elapsed < QUICK_NS && busy && r.hold == 0 { r.kbps = std.num.min(r.kbps + r.kbps / 50, ceiling) }
+}

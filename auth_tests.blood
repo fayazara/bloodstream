@@ -1,0 +1,28 @@
+namespace bloodstream
+
+test "a typed code may have dashes, spaces and lower case" {
+    assert normal_code("abcd-efgh 2345") == "ABCDEFGH2345"
+}
+
+test "only the right code answers the challenge" {
+    let nonce: [u8; 16] = [7; 16]
+    let good = std.crypto.hmac_sha256(std.bytes.of_str("ABCDEFGH2345"), nonce)
+    assert proves("ABCDEFGH2345", nonce, good)
+    assert !proves("ABCDEFGH2346", nonce, good)
+    assert !proves("", nonce, good)
+    let other: [u8; 16] = [8; 16]
+    assert !proves("ABCDEFGH2345", other, good)
+}
+
+test "wrong answers slow one address and not another" {
+    let g = Guard.new()
+    for i in 0..4 { g.failed(1, 0) }
+    assert g.wait(1, 0) == 0
+    g.failed(1, 0)
+    assert g.wait(1, 0) > 0
+    assert g.wait(2, 0) == 0
+    for i in 0..30 { g.failed(1, 0) }
+    assert g.wait(1, 0) <= 61
+    g.passed(1)
+    assert g.wait(1, 0) == 0
+}

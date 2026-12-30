@@ -1,0 +1,15 @@
+/// Bloodstream: view and control this Mac from a browser on the same network.
+Package {
+    name: "bloodstream"
+    version: "0.1.0"
+    entry: "bloodstream.main"
+    toolchain: "0.0.28"
+    ffi: Ffi {
+        symbols: ["bloodstream_*"]
+        macos: Link {
+            c_sources: ["native/bloodstream.m"]
+            c_flags: ["-std=c23", "-fobjc-arc"]
+            frameworks: ["ApplicationServices", "Cocoa", "CoreMedia", "CoreVideo", "ImageIO", "IOKit", "ScreenCaptureKit", "VideoToolbox"]
+        }
+    }
+}

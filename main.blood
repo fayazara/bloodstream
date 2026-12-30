@@ -1,0 +1,69 @@
+/// `bloodstream serve --page FILE [--port N]`, `bloodstream code`, `bloodstream new-code`.
+namespace bloodstream
+
+priv const USAGE: str = "usage: bloodstream serve --page FILE [--port N] | code | new-code"
+
+priv fn data_dir() -> str needs { std.sys.Env } {
+    std.sys.Env.var("BLOODSTREAM_HOME") ?? "${std.sys.Env.var("HOME") ?? "."}/Library/Application Support/Bloodstream"
+}
+
+/// Writes a fresh code that only this user can read.
+priv fn write_code(path: str) needs { std.sys.Fs, std.sys.Random } fails { std.sys.IoError, std.os.Errno } {
+    let code = new_code()?
+    let fresh = "$path.new"
+    if std.sys.Fs.exists(fresh)? { std.sys.Fs.remove(fresh)? }
+    let fd = std.sys.Fs.open(fresh, .CreateNew)?
+    defer std.sys.Fs.close_quiet(move fd)
+    std.sys.set_file_mode(fd, 384)?
+    std.sys.Fs.write_all(fd, std.bytes.of_str(code))?
+    std.sys.Fs.rename(fresh, path)?
+}
+
+/// `ABCD-EFGH-2345`
+pub fn pretty(code: str) -> str {
+    if code.len() != CODE_LEN { return code.clone() }
+    "${code[0..4]}-${code[4..8]}-${code[8..12]}"
+}
+
+priv fn option(args: Vec<str>, name: str) -> Option<str> {
+    for i in 1..args.len() {
+        if args[i - 1] == name { return .Some(args[i].clone()) }
+    }
+    .None
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, Mac } {
+        let args = std.os.args()
+        let verb = if args.len() > 0 { args[0].clone() } else { "" }
+        // Asked by a running Bloodstream: which permissions does a fresh process have?
+        if verb == "allowed" { return 16 + (Mac.status() & 3).to_u8() }
+        let dir = data_dir()
+        let path = "$dir/code"
+        try {
+            std.sys.Fs.make_dir_all(dir)?
+            if verb == "new-code" || !std.sys.Fs.exists(path)? { write_code(path)? }
+            if verb == "code" || verb == "new-code" {
+                std.sys.Stdio.write_out("${pretty(std.sys.Fs.read_text(path)?)}\n")?
+                return 0
+            }
+            let page_path = option(args, "--page") ?? ""
+            if verb != "serve" || page_path == "" {
+                std.sys.Stdio.eprintln(USAGE)
+                return 2
+            }
+            let port = std.num.parse_u64(option(args, "--port") ?? "7500")?
+            if port == 0 || port > 65535 {
+                std.sys.Stdio.eprintln(USAGE)
+                return 2
+            }
+            let page = std.sys.Fs.read(page_path)?
+            let gz = std.compress.gzip.compress(page)
+            serve(Config { port: port.to_u16(), page: move page, page_gz: move gz, code_path: path })?
+            1
+        } catch {
+            std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("bloodstream: failed on $path"); 1 },
+            _ => { std.sys.Stdio.eprintln("bloodstream: could not start"); 1 },
+        }
+    }
+}

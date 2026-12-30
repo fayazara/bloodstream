@@ -1,0 +1,61 @@
+namespace bloodstream
+
+priv fn frame(op: u8, body: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.new()
+    out.push_byte(0x80 | op)
+    if body.len() < 126 {
+        out.push_byte(0x80 | body.len().to_u8())
+    } else {
+        out.push_byte(0x80 | 126)
+        out.push_u16_be(body.len().to_u16())
+    }
+    let key: [u8; 4] = [1, 2, 3, 4]
+    out.push_bytes(key)
+    for i in 0..body.len() { out.push_byte(body[i] ^ key[i & 3]) }
+    out
+}
+
+test "a request head is read once it is whole" {
+    let text = "GET /ws HTTP/1.1\r\nHost: MacMini.local\r\nUpgrade: WebSocket\r\nAccept-Encoding: gzip, br\r\n\r\n"
+    let all = std.bytes.of_str(text)
+    assert read_head(all.slice(0, 30)) is .More
+    let .Got(h) = read_head(all) else { assert false; return }
+    assert h.path == "/ws" && h.host == "macmini.local" && h.upgrade && h.gzip
+    assert h.len == text.len()
+}
+
+test "other sites cannot use a borrowed name or origin" {
+    assert host_ok("macmini.local") && host_ok("192.168.1.4:7500") && host_ok("[fe80::1]:7500") && host_ok("localhost:7500")
+    assert !host_ok("evil.example") && !host_ok("") && !host_ok("macmini.local.evil.example")
+    assert origin_ok("macmini.local", "http://macmini.local")
+    assert !origin_ok("macmini.local", "http://evil.example") && !origin_ok("macmini.local", "")
+}
+
+test "the handshake matches the RFC 6455 example" {
+    assert accept_key("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+}
+
+test "frames survive any size and any split" (seed: u64, mut random: std.Tape) {
+    let n = random.pick(400)
+    let body: Vec<u8> = []
+    for i in 0..n { body.push(random.pick(256).to_u8()) }
+    let wire = frame(2, body)
+    let cut = random.pick(wire.len())
+    assert read_frame(wire.view_range(0, cut)) is .More
+    let .Message { body: got, used } = read_frame(wire.view_of()) else { assert false; return }
+    assert used == wire.len() && got == body
+}
+
+test "unmasked, fragmented and oversized frames are refused" {
+    let unmasked: [u8; 3] = [0x82, 1, 9]
+    assert read_frame(unmasked) is .Bad
+    let fragment: [u8; 7] = [0x02, 0x81, 0, 0, 0, 0, 9]
+    assert read_frame(fragment) is .Bad
+    let huge: [u8; 14] = [0x82, 0xff, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert read_frame(huge) is .Bad
+}
+
+test "signed values" {
+    let b: [u8; 4] = [0xff, 0xff, 5, 0]
+    assert le_i16(b, 0) == -1 && le_i16(b, 2) == 5
+}

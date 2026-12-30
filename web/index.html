@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111214">
+<title>Bloodstream</title>
+<link rel="icon" href="data:image/png;base64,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">
+<style>
+:root{color-scheme:dark;--bg:#111214;--panel:#1d1f23;--line:#34373d;--text:#f1f1ee;--dim:#a5a8ae;--blood:#d62839;--bad:#ff8d7a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{background:#2a2d32;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:36px;cursor:pointer}
+button:hover{background:#34373d}
+button.main{background:var(--blood);border-color:var(--blood);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--blood);outline-offset:2px}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;overflow:hidden}
+#screen,#film{position:absolute;left:0;top:0;transform-origin:0 0;touch-action:none;display:block}
+#stage.old #screen,#stage.old #film{opacity:.55}
+#typer{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;font-size:16px}
+#notices{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;width:min(92vw,480px);pointer-events:none}
+.note{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px #0008}
+.note button{flex:none}
+#bar{position:fixed;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#dot{width:44px;height:44px;border-radius:50%;padding:0;background:#1d1f23cc;display:grid;place-items:center;opacity:.6}
+#dot:hover,#dot[aria-expanded=true]{opacity:1}
+#dot i{width:12px;height:12px;border-radius:50%;background:var(--dim)}
+#dot.live i{background:var(--blood)}
+#menu{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(300px,calc(100vw - 24px));display:grid;gap:12px;box-shadow:0 6px 24px #0008;max-height:70vh;overflow:auto}
+#menu label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#menu select{background:#2a2d32;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{padding:8px 4px}
+#stats{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);padding:20px}
+#gate form{width:min(340px,100%);display:grid;gap:14px}
+#gate h1{font-size:24px;margin:0;font-weight:600}
+#gate p{margin:0;color:var(--dim)}
+#gate input{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font:18px ui-monospace,Menlo,monospace;text-transform:uppercase;width:100%}
+#oops{color:var(--bad)!important}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="screen" width="2" height="2"></canvas><video id="film" muted playsinline autoplay disablepictureinpicture disableremoteplayback hidden></video></div>
+<textarea id="typer" aria-label="Keyboard input for the Mac" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="notices" role="status"></div>
+<div id="bar">
+  <div id="menu" hidden>
+    <div id="stats"></div>
+    <label>Picture <select id="mode"><option value="0">Auto</option><option value="1">Sharp</option><option value="2">Fast</option></select></label>
+    <div class="grid" id="keys"></div>
+    <div class="grid">
+      <button data-do="type">Keyboard</button><button data-do="fit">Fit</button><button data-do="full">Full screen</button>
+    </div>
+    <button data-do="forget">Forget this device</button>
+  </div>
+  <button id="dot" aria-label="Bloodstream menu" aria-expanded="false"><i></i></button>
+</div>
+<div id="gate" hidden>
+  <form>
+    <img id="mark" alt="" width="72" height="72">
+    <h1>Enter the access code</h1>
+    <p>On the Mac, run <code>bloodstream code</code>. You only need it once on this device.</p>
+    <input id="code" aria-label="Access code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-2345" maxlength="20">
+    <p id="oops" role="alert" hidden></p>
+    <button class="main">Connect</button>
+  </form>
+</div>
+<script>
+'use strict'
+document.getElementById('mark').src = document.querySelector('link[rel=icon]').href
+const $ = id => document.getElementById(id)
+const canvas = $('screen'), stage = $('stage'), typer = $('typer'), g = canvas.getContext('2d', { alpha: false })
+const touchy = matchMedia('(pointer: coarse)').matches
+const onMac = /Mac|iPhone|iPad/.test(navigator.platform)
+const now = () => performance.now()
+
+// ------------------------------------------------------------ login
+// Plain http pages get no crypto.subtle, so the one hash needed is written out.
+const K = [], H0 = []
+for (let n = 2, c = 0; c < 64; n++) {
+  let prime = true
+  for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break }
+  if (!prime) continue
+  const frac = x => ((x - Math.floor(x)) * 4294967296) | 0
+  if (c < 8) H0.push(frac(Math.sqrt(n)))
+  K.push(frac(Math.cbrt(n))); c++
+}
+function sha256(msg) {
+  const len = ((msg.length + 8 >> 6) + 1) << 6, b = new Uint8Array(len), v = new DataView(b.buffer)
+  b.set(msg); b[msg.length] = 128; v.setUint32(len - 4, msg.length * 8)
+  const h = H0.slice(), w = new Int32Array(64), rot = (x, n) => x >>> n | x << 32 - n
+  for (let o = 0; o < len; o += 64) {
+    for (let i = 0; i < 64; i++) {
+      if (i < 16) { w[i] = v.getInt32(o + i * 4); continue }
+      const a = w[i - 15], e = w[i - 2]
+      w[i] = w[i - 16] + (rot(a, 7) ^ rot(a, 18) ^ a >>> 3) + w[i - 7] + (rot(e, 17) ^ rot(e, 19) ^ e >>> 10)
+    }
+    let [a, b1, c, d, e, f, g1, k] = h
+    for (let i = 0; i < 64; i++) {
+      const t1 = k + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + (e & f ^ ~e & g1) + K[i] + w[i] | 0
+      const t2 = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + (a & b1 ^ a & c ^ b1 & c) | 0
+      k = g1; g1 = f; f = e; e = d + t1 | 0; d = c; c = b1; b1 = a; a = t1 + t2 | 0
+    }
+    ;[a, b1, c, d, e, f, g1, k].forEach((x, i) => { h[i] = h[i] + x | 0 })
+  }
+  const out = new DataView(new ArrayBuffer(32))
+  h.forEach((x, i) => out.setInt32(i * 4, x))
+  return new Uint8Array(out.buffer)
+}
+function hmac(key, msg) {
+  const pad = x => { const p = new Uint8Array(64).fill(x); key.forEach((k, i) => { p[i] ^= k }); return p }
+  const join = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o }
+  return sha256(join(pad(0x5c), sha256(join(pad(0x36), msg))))
+}
+const store = {
+  get(k) { try { return localStorage.getItem(k) || '' } catch { return '' } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch {} },
+}
+const clean = s => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
+let code = store.get('code')
+if (location.hash.length > 1) {
+  code = clean(location.hash.slice(1)); store.set('code', code)
+  history.replaceState(null, '', '/')
+}
+
+// ------------------------------------------------------------ notices
+const notes = new Map()
+function note(id, text, button, act) {
+  const old = notes.get(id)
+  if (!text) { if (old) { old.remove(); notes.delete(id) } return }
+  if (old && old.dataset.text === text) return
+  const el = document.createElement('div')
+  el.className = 'note'; el.dataset.text = text
+  const span = document.createElement('span'); span.textContent = text; el.append(span)
+  if (button) { const b = document.createElement('button'); b.textContent = button; b.onclick = act; el.append(b) }
+  old ? old.replaceWith(el) : $('notices').append(el)
+  notes.set(id, el)
+}
+function gate(message) {
+  $('gate').hidden = false
+  $('oops').hidden = !message; $('oops').textContent = message || ''
+  $('code').value = ''; $('code').focus()
+}
+$('gate').querySelector('form').onsubmit = e => {
+  e.preventDefault()
+  code = clean($('code').value)
+  if (code.length !== 12) { $('oops').hidden = false; $('oops').textContent = 'The code has 12 letters and numbers.'; return }
+  $('gate').hidden = true; parked = false; tries = 0; connect()
+}
+
+// ------------------------------------------------------------ connection
+// One live socket at most. While connecting, a second attempt starts if the first is slow, and
+// whichever answers first is kept: one lost packet then costs a second, not a dead page.
+let live = null, racing = [], heard = 0, rtt = 0, tries = 0, retry = 0, parked = false, everLive = false, startedAt = 0
+const PING = 1000, WEAK = 2500, DEAD = 4500
+
+function drop(ws) { if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close() } catch {} }
+function stopAll() {
+  clearTimeout(retry); retry = 0
+  drop(live); live = null
+  for (const r of racing) { drop(r.ws); clearTimeout(r.timer) }
+  racing = []
+}
+function connect() {
+  stopAll()
+  if (parked) return
+  if (!code) { parked = true; gate(); return }
+  startedAt = now()
+  paintState()
+  open()
+  const second = { ws: null, timer: setTimeout(() => { if (!live && racing.length) open() }, 1200) }
+  racing.push(second)
+  const limit = { ws: null, timer: setTimeout(() => { if (!live) lost() }, 4000) }
+  racing.push(limit)
+}
+function open() {
+  let ws
+  try { ws = new WebSocket(`ws://${location.host}/ws`) } catch { return }
+  ws.binaryType = 'arraybuffer'
+  const mine = { ws, timer: 0 }
+  racing.push(mine)
+  ws.onmessage = e => {
+    const m = new Uint8Array(e.data)
+    if (live === ws) { heard = now(); receive(m); return }
+    if (live || m[0] !== 0x80) return
+    // First to be challenged wins the race.
+    for (const r of racing) { clearTimeout(r.timer); if (r.ws !== ws) drop(r.ws) }
+    racing = []; live = ws; heard = now(); ready = false; pieces = []; filmOff()
+    const hello = new Uint8Array(35)
+    hello[0] = 1; hello[1] = (touchy ? 1 : 0) | (canFilm ? 2 : 0); hello[2] = +$('mode').value
+    hello.set(hmac(new TextEncoder().encode(code), m.slice(1, 17)), 3)
+    ws.send(hello)
+  }
+  ws.onclose = () => {
+    if (live === ws) { lost(); return }
+    racing = racing.filter(r => r !== mine)
+    if (!live && !racing.some(r => r.ws)) lost()
+  }
+}
+function lost() {
+  const wasReady = ready
+  note('weak')
+  ready = false; stopAll(); held.clear()
+  if (parked) return
+  tries = wasReady ? 0 : tries + 1
+  paintState()
+  if (document.hidden) return
+  retry = setTimeout(connect, wasReady ? 50 : Math.min(250 * 2 ** Math.min(tries, 3), 2000))
+}
+function paintState() {
+  const ok = live && ready
+  $('dot').classList.toggle('live', !!ok)
+  stage.classList.toggle('old', !ok && everLive)
+  if (ok || parked) { note('net'); return }
+  if (tries >= 3) note('net', 'No answer from the Mac. Still trying. Check that this device is on the same Wi‑Fi.', 'Try now', () => { tries = 0; connect() })
+  else note('net', everLive ? 'Reconnecting…' : 'Connecting…')
+}
+setInterval(() => {
+  if (!live) return
+  const quiet = now() - heard
+  if (quiet > DEAD) { lost(); return }
+  if (ready) {
+    const b = new Uint8Array(5); b[0] = 3
+    new DataView(b.buffer).setUint32(1, now() >>> 0, true)
+    live.send(b)
+    note('weak', quiet > WEAK ? 'Wi‑Fi is weak. Waiting for the Mac…' : '')
+  }
+  stats()
+}, PING)
+function wake() { if (!document.hidden && !parked && (!live || now() - heard > 2000) && now() - startedAt > 300) { tries = 0; connect() } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); else wake() })
+addEventListener('pageshow', wake); addEventListener('online', wake)
+
+let pageBuild = 0, ready = false, pieces = [], size = 0, frames = 0, bytes = 0, painting = Promise.resolve()
+function send(...b) { if (live && ready) live.send(new Uint8Array(b)) }
+function sendText(kind, text) {
+  const t = new TextEncoder().encode(text)
+  if (!t.length || t.length > 900000) { if (t.length) say('That text is too long to paste.'); return }
+  const m = new Uint8Array(t.length + 1); m[0] = kind; m.set(t, 1)
+  if (live && ready) live.send(m)
+}
+let sayTimer = 0
+function say(text) { note('say', text); clearTimeout(sayTimer); sayTimer = setTimeout(() => note('say'), 3500) }
+
+function receive(m) {
+  switch (m[0]) {
+    case 0x01: case 0x02: {
+      pieces.push(m.subarray(1)); size += m.length
+      if (m[0] === 1) return
+      const whole = pieces.length === 1 ? pieces[0] : new Uint8Array(pieces.reduce((n, p) => n + p.length, 0))
+      if (pieces.length > 1) { let at = 0; for (const p of pieces) { whole.set(p, at); at += p.length } }
+      pieces = []; bytes += whole.length
+      frame(whole, live)
+      return
+    }
+    case 0x81: {
+      // The Mac was updated while this page was open: an old page may misread a new server.
+      const build = m.length >= 6 ? new DataView(m.buffer, m.byteOffset).getUint32(2, true) : 0
+      if (pageBuild && build && build !== pageBuild) { location.reload(); return }
+      pageBuild = build || pageBuild
+      ready = true; tries = 0; everLive = true
+      store.set('code', code); status(m[1]); paintState(); note('weak')
+      typer.focus({ preventScroll: true })
+      return
+    }
+    case 0x82:
+      parked = true; ready = false; stopAll(); paintState()
+      if (m[1] === 3) note('moved', 'Bloodstream was opened on another device.', 'Use it here', () => { note('moved'); parked = false; connect() })
+      else if (m[1] === 2) gate(`Too many wrong codes. Wait ${m[2]} seconds, then try again.`)
+      else { code = ''; store.set('code', ''); gate('That code did not match. Check it and try again.') }
+      return
+    case 0x83: rtt = (now() >>> 0) - new DataView(m.buffer, m.byteOffset).getUint32(1, true); return
+    case 0x84: copied(new TextDecoder().decode(m.subarray(1))); return
+    case 0x85: status(m[1])
+  }
+}
+function status(s) {
+  const ask = () => { send(0x19); say('Look at the Mac for the permission prompt.') }
+  note('see', s & 1 ? '' : 'The Mac has not allowed Bloodstream to record its screen.', 'Ask the Mac', ask)
+  note('act', s & 2 ? '' : 'You can watch, but the Mac has not allowed Bloodstream to control it.', 'Ask the Mac', ask)
+}
+
+// ------------------------------------------------------------ picture
+// Tiles are decoded together and painted in one go, so a half-drawn frame never shows. The
+// server hears back only after painting, which is what keeps frames from queueing up.
+function frame(m, ws) {
+  if (m[0] === 2) { film(m, ws); return }
+  const v = new DataView(m.buffer, m.byteOffset, m.length)
+  const seq = v.getUint32(2, true), W = v.getUint16(6, true), H = v.getUint16(8, true), n = v.getUint16(10, true)
+  const tiles = []
+  for (let i = 0, at = 12; i < n; i++) {
+    const len = v.getUint32(at + 8, true)
+    tiles.push({ x: v.getUint16(at, true), y: v.getUint16(at + 2, true), w: v.getUint16(at + 4, true), h: v.getUint16(at + 6, true), data: m.subarray(at + 12, at + 12 + len) })
+    at += 12 + len
+  }
+  const decoded = Promise.all(tiles.map(t => createImageBitmap(new Blob([t.data], { type: 'image/jpeg' })))).catch(() => null)
+  painting = painting.then(async () => {
+    const maps = await decoded
+    if (ws !== live) { if (maps) maps.forEach(b => b.close()); return }
+    if (maps) {
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
+      if (pic.w !== W || pic.h !== H || canvas.hidden) { pic = { w: W, h: H }; canvas.hidden = false; filmBox.hidden = true; layout() }
+      maps.forEach((b, i) => { const t = tiles[i]; g.drawImage(b, t.x, t.y, t.w, t.h); b.close() })
+      frames++
+    } else send(0x18)
+    const a = new Uint8Array(5); a[0] = 2
+    new DataView(a.buffer).setUint32(1, seq, true)
+    if (ready) ws.send(a)
+  }).catch(() => {})
+}
+// ------------------------------------------------------------ video
+// H.264 through Media Source: the one hardware decoder a plain http page may use. Each frame is
+// wrapped as its own MP4 fragment on a timeline without gaps, so it shows as soon as it lands.
+const filmBox = $('film'), Source = window.ManagedMediaSource || window.MediaSource
+let pic = { w: canvas.width, h: canvas.height }
+let canFilm = !!Source && Source.isTypeSupported('video/mp4; codecs="avc1.640034"')
+const TICK = 1500  // One frame, in 1/90000 s.
+let reel = null
+function box(name, ...parts) {
+  let n = 8; for (const p of parts) n += p.length
+  const b = new Uint8Array(n); new DataView(b.buffer).setUint32(0, n)
+  for (let i = 0; i < 4; i++) b[4 + i] = name.charCodeAt(i)
+  let at = 8; for (const p of parts) { b.set(p, at); at += p.length }
+  return b
+}
+const u32 = (...n) => { const b = new Uint8Array(n.length * 4), v = new DataView(b.buffer); n.forEach((x, i) => v.setUint32(i * 4, x)); return b }
+const zeros = n => new Uint8Array(n)
+const IDENTITY = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000)
+function initSegment(w, h, avcc) {
+  const visual = new Uint8Array(78), v = new DataView(visual.buffer)
+  visual[7] = 1; v.setUint16(24, w); v.setUint16(26, h); v.setUint32(28, 0x480000); v.setUint32(32, 0x480000); v.setUint16(40, 1); v.setUint16(74, 24); v.setInt16(76, -1)
+  const text = t => new TextEncoder().encode(t)
+  const stbl = box('stbl', box('stsd', u32(0, 1), box('avc1', visual, box('avcC', avcc))), box('stts', zeros(8)), box('stsc', zeros(8)), box('stsz', zeros(12)), box('stco', zeros(8)))
+  const minf = box('minf', box('vmhd', u32(1), zeros(8)), box('dinf', box('dref', u32(0, 1), box('url ', u32(1)))), stbl)
+  const mdia = box('mdia', box('mdhd', u32(0, 0, 0, 90000, 0, 0x55c40000)), box('hdlr', u32(0, 0), text('vide'), zeros(13)), minf)
+  const trak = box('trak', box('tkhd', u32(3, 0, 0, 1, 0, 0), zeros(16), IDENTITY, u32(w * 65536, h * 65536)), mdia)
+  const moov = box('moov', box('mvhd', u32(0, 0, 0, 90000, 0, 0x10000), new Uint8Array([1, 0]), zeros(10), IDENTITY, zeros(24), u32(2)), trak, box('mvex', box('trex', u32(0, 1, 1, TICK, 0, 0))))
+  return [box('ftyp', text('isom'), u32(512), text('isomiso6avc1mp41')), moov]
+}
+function fragment(n, at, key, data) {
+  const make = off => box('moof', box('mfhd', u32(0, n)), box('traf', box('tfhd', u32(0x20000, 1)), box('tfdt', u32(0x1000000, Math.floor(at / 4294967296), at >>> 0)),
+    box('trun', u32(0x701, 1, off, TICK, data.length, key ? 0x2000000 : 0x1010000))))
+  const moof = make(make(0).length + 8)
+  return [moof, u32(data.length + 8), new Uint8Array([109, 100, 97, 116]), data]
+}
+function filmOff() {
+  if (!reel) return
+  const old = reel; reel = null
+  clearTimeout(old.watch)
+  try { if (old.ms.readyState === 'open') old.ms.endOfStream() } catch {}
+  URL.revokeObjectURL(old.url)
+}
+function noFilm(why) {
+  if (!canFilm) return
+  console.warn('video off:', why)
+  canFilm = false; filmOff()
+  if (live) lost()
+}
+function filmOn() {
+  filmOff()
+  const ms = new Source(), url = URL.createObjectURL(ms)
+  const me = reel = { ms, url, buf: null, queue: [], acks: [], n: 0, at: 0, w: 0, h: 0, type: '', since: 0, keyAt: 0, trim: 0, jump: -1, shown: 0, asked: 0, watch: 0 }
+  filmBox.src = url
+  ms.addEventListener('sourceopen', () => { if (me === reel) pump() })
+  const go = filmBox.play()
+  if (go) go.catch(e => { if (me === reel && e.name === 'NotAllowedError') noFilm('autoplay refused') })
+}
+filmBox.addEventListener('error', () => { if (reel && filmBox.error) noFilm(filmBox.error.message) })
+function film(m, ws) {
+  if (ws !== live) return
+  const v = new DataView(m.buffer, m.byteOffset, m.length)
+  const key = m[1] & 1, seq = v.getUint32(2, true), W = v.getUint16(6, true), H = v.getUint16(8, true), n = v.getUint16(10, true)
+  if (!reel && !key) { send(0x18); return }
+  if (!reel) filmOn()
+  const me = reel
+  if (key && n) {
+    const avcc = m.slice(12, 12 + n)
+    me.type = 'video/mp4; codecs="avc1.' + [...avcc.subarray(1, 4)].map(x => x.toString(16).padStart(2, '0')).join('') + '"'
+    if (!me.buf) me.w = W, me.h = H
+    me.queue.push(...initSegment(W, H, avcc))
+    me.keyAt = me.at / 90000; me.since = 0
+    me.trim = 1
+    if (me.asked) { me.jump = me.keyAt; me.asked = 0 }
+  }
+  const data = m.subarray(12 + n)
+  me.queue.push(...fragment(++me.n, me.at, key, data))
+  me.at += TICK; me.since += data.length
+  me.acks.push(seq); frames++
+  if (pic.w !== W || pic.h !== H || filmBox.hidden) {
+    pic = { w: W, h: H }; filmBox.style.width = W + 'px'; filmBox.style.height = H + 'px'
+    layout()
+  }
+  // Nothing on screen after two seconds of frames: this browser cannot play it, so use pictures.
+  if (!me.watch) me.watch = setTimeout(() => { if (me === reel && !document.hidden && filmBox.currentTime === 0) noFilm('no picture') }, 2500)
+  pump()
+}
+function pump() {
+  const me = reel
+  if (!me || me.ms.readyState !== 'open') return
+  try {
+    if (!me.buf) {
+      if (!me.type) return
+      me.ms.duration = Infinity
+      me.buf = me.ms.addSourceBuffer(me.type)
+      me.buf.addEventListener('updateend', () => { if (me === reel) { settle(me); pump() } })
+      me.buf.addEventListener('error', () => { if (me === reel) noFilm('bad data') })
+    }
+    if (me.buf.updating) return
+    if (me.queue.length) {
+      const all = me.queue; me.queue = []
+      me.sent = me.acks; me.acks = []
+      const b = new Uint8Array(all.reduce((n, p) => n + p.length, 0))
+      let at = 0; for (const p of all) { b.set(p, at); at += p.length }
+      me.buf.appendBuffer(b)
+    } else if (me.trim && filmBox.currentTime > me.keyAt + 1 && me.keyAt > 0) {
+      me.trim = 0; me.buf.remove(0, me.keyAt)
+    }
+  } catch (e) { noFilm(e.message) }
+}
+function settle(me) {
+  for (const seq of me.sent || []) {
+    const a = new Uint8Array(5); a[0] = 2
+    new DataView(a.buffer).setUint32(1, seq, true)
+    if (live && ready) live.send(a)
+  }
+  me.sent = null
+  const b = me.buf.buffered
+  if (!b.length) return
+  if (!canvas.hidden && filmBox.readyState >= 2) { canvas.hidden = true; filmBox.hidden = false; layout() }
+  if (filmBox.hidden && filmBox.readyState >= 2) filmBox.hidden = false
+  if (me.jump >= 0) { filmBox.currentTime = Math.max(me.jump, b.start(b.length - 1)); me.jump = -1 }
+  // Behind the newest frame: hurry. Far behind: ask for a key frame and jump to it.
+  const behind = b.end(b.length - 1) - filmBox.currentTime
+  filmBox.playbackRate = behind > .3 ? 4 : behind > .15 ? 1.5 : 1
+  if (!me.asked && (behind > .7 || me.since > 9e7)) { me.asked = 1; send(0x18) }
+  if (filmBox.paused) filmBox.play().catch(() => {})
+}
+let zoom = 1, panX = 0, panY = 0, scale = 1, left = 0, top_ = 0, viewW = innerWidth, viewH = innerHeight
+function layout() {
+  const vv = window.visualViewport
+  viewW = vv ? vv.width : innerWidth; viewH = vv ? vv.height : innerHeight
+  stage.style.height = viewH + 'px'; stage.style.top = (vv ? vv.offsetTop : 0) + 'px'
+  scale = Math.min(viewW / pic.w, viewH / pic.h) * zoom
+  const w = pic.w * scale, h = pic.h * scale
+  const fit = (pan, big, room) => big <= room ? (room - big) / 2 : Math.min(0, Math.max(room - big, (room - big) / 2 + pan))
+  left = fit(panX, w, viewW); top_ = fit(panY, h, viewH)
+  if (w > viewW) panX = left - (viewW - w) / 2; else panX = 0
+  if (h > viewH) panY = top_ - (viewH - h) / 2; else panY = 0
+  canvas.style.transform = filmBox.style.transform = `translate(${left}px,${top_}px) scale(${scale})`
+}
+addEventListener('resize', layout)
+if (window.visualViewport) { visualViewport.addEventListener('resize', layout); visualViewport.addEventListener('scroll', layout) }
+let lastFrames = 0, lastBytes = 0, lastStat = now()
+function stats() {
+  const t = now(), s = (t - lastStat) / 1000
+  $('stats').textContent = live && ready ? `${reel ? 'Video' : 'Pictures'} · ${rtt} ms · ${Math.round((frames - lastFrames) / s)} fps · ${((bytes - lastBytes) * 8 / 1e6 / s).toFixed(1)} Mbit/s` : 'Not connected'
+  lastFrames = frames; lastBytes = bytes; lastStat = t
+}
+
+// ------------------------------------------------------------ mouse and touch
+function spot(e) {
+  const r = stage.getBoundingClientRect(), c = (n, d) => Math.round(Math.min(1, Math.max(0, n / d)) * 65535)
+  return [c(e.clientX - r.left - left, pic.w * scale), c(e.clientY - r.top - top_, pic.h * scale)]
+}
+const mods = e => (e.shiftKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.altKey ? 4 : 0) | (e.metaKey ? 8 : 0)
+const w16 = n => [n & 255, n >> 8 & 255]
+let pendingMove = null, wheelX = 0, wheelY = 0, wheelMods = 0, flushing = false
+function soon() { if (!flushing) { flushing = true; setTimeout(flushMoves, 8) } }
+function flushMoves() {
+  flushing = false
+  if (live && live.bufferedAmount > 32768) { soon(); return }
+  if (pendingMove) { send(0x10, ...w16(pendingMove[0]), ...w16(pendingMove[1]), pendingMove[2]); pendingMove = null }
+  const dx = Math.trunc(wheelX), dy = Math.trunc(wheelY)
+  if (dx || dy) {
+    wheelX -= dx; wheelY -= dy
+    const lim = n => Math.max(-30000, Math.min(30000, n))
+    send(0x12, ...w16(lim(dx)), ...w16(lim(dy)), wheelMods)
+  }
+}
+let lastDown = { t: 0, x: 0, y: 0, b: -1, n: 0 }
+function clicksAt(e, b) {
+  const near = Math.hypot(e.clientX - lastDown.x, e.clientY - lastDown.y) < (touchy ? 24 : 6)
+  const n = b === lastDown.b && near && now() - lastDown.t < 450 ? Math.min(lastDown.n + 1, 3) : 1
+  lastDown = { t: now(), x: e.clientX, y: e.clientY, b, n }
+  return n
+}
+function press(e, b, down, n) { flushMoves(); const [x, y] = spot(e); send(0x11, b, down ? 1 : 0, n, ...w16(x), ...w16(y), mods(e)) }
+
+const fingers = new Map()
+let gesture = '', holdTimer = 0, first = null, pinch = null
+stage.addEventListener('pointerdown', e => {
+  $('menu').hidden = true; $('dot').setAttribute('aria-expanded', 'false')
+  if (e.pointerType !== 'touch') {
+    // No preventDefault here: it would cancel the mouse events that carry the clicks.
+    try { stage.setPointerCapture(e.pointerId) } catch {}
+    return
+  }
+  e.preventDefault()
+  fingers.set(e.pointerId, e)
+  clearTimeout(holdTimer)
+  if (fingers.size === 1) {
+    first = e; gesture = 'tap'
+    holdTimer = setTimeout(() => { gesture = 'hold'; if (navigator.vibrate) navigator.vibrate(10); const [x, y] = spot(first); pendingMove = [x, y, 0]; flushMoves() }, 420)
+  } else if (fingers.size === 2) {
+    if (gesture === 'drag') press(e, 0, false, 1)
+    gesture = 'pinch'
+    const [a, b] = [...fingers.values()]
+    pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }
+  }
+})
+// Mouse events, not pointer events: a second button pressed during a drag fires only these.
+const pressed = new Set()
+stage.addEventListener('mousedown', e => {
+  if (fromTouch()) return
+  e.preventDefault(); typer.focus({ preventScroll: true })
+  const b = [0, 2, 1][e.button]
+  if (b !== undefined) { pressed.add(b); press(e, b, true, clicksAt(e, b)) }
+})
+addEventListener('mouseup', e => { const b = [0, 2, 1][e.button]; if (pressed.delete(b)) press(e, b, false, lastDown.n || 1) })
+let touchedAt = -1e9
+const fromTouch = () => now() - touchedAt < 800
+stage.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch') { const [x, y] = spot(e); pendingMove = [x, y, mods(e)]; soon(); return }
+  const was = fingers.get(e.pointerId)
+  if (!was) return
+  fingers.set(e.pointerId, e)
+  if (gesture === 'tap' && Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) > 10) {
+    clearTimeout(holdTimer); gesture = 'scroll'
+    const [x, y] = spot(first); pendingMove = [x, y, 0]; flushMoves()
+  }
+  if (gesture === 'hold' && Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) > 10) { gesture = 'drag'; press(first, 0, true, 1) }
+  if (gesture === 'scroll') {
+    const k = pic.w / 2 / (pic.w * scale)
+    wheelX += (e.clientX - was.clientX) * k; wheelY += (e.clientY - was.clientY) * k; wheelMods = 0; soon()
+  } else if (gesture === 'drag') { const [x, y] = spot(e); pendingMove = [x, y, 0]; soon() }
+  else if (gesture === 'pinch' && fingers.size === 2) {
+    const [a, b] = [...fingers.values()]
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2
+    const z = Math.min(8, Math.max(1, zoom * d / (pinch.d || 1))), k = z / zoom
+    panX = (panX + viewW / 2 - pinch.x) * k + x - viewW / 2
+    panY = (panY + viewH / 2 - pinch.y) * k + y - viewH / 2
+    zoom = z; pinch = { d, x, y }; layout()
+  }
+})
+function lift(e, cancelled) {
+  if (e.pointerType !== 'touch') return
+  touchedAt = now(); clearTimeout(holdTimer)
+  if (!fingers.delete(e.pointerId)) return
+  if (gesture === 'drag') press(e, 0, false, 1)
+  else if (!cancelled && gesture === 'tap') { const n = clicksAt(first, 0); press(first, 0, true, n); press(first, 0, false, n) }
+  else if (!cancelled && gesture === 'hold') { press(first, 1, true, 1); press(first, 1, false, 1) }
+  gesture = fingers.size ? 'done' : ''
+}
+stage.addEventListener('pointerup', e => lift(e, false)); stage.addEventListener('pointercancel', e => lift(e, true))
+stage.addEventListener('contextmenu', e => e.preventDefault())
+stage.addEventListener('wheel', e => {
+  e.preventDefault()
+  const k = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? viewH : 1
+  // Pinching a trackpad arrives as ctrl+wheel: zoom the view, which is what the hand means.
+  if (e.ctrlKey && !held.has(59)) {
+    const z = Math.min(8, Math.max(1, zoom * Math.exp(-e.deltaY * k * .01))), q = z / zoom
+    panX = (panX + viewW / 2 - e.clientX) * q + e.clientX - viewW / 2
+    panY = (panY + viewH / 2 - e.clientY) * q + e.clientY - viewH / 2
+    zoom = z; layout(); return
+  }
+  wheelX -= e.deltaX * k; wheelY -= e.deltaY * k; wheelMods = mods(e); soon()
+}, { passive: false })
+
+// ------------------------------------------------------------ keyboard
+const CODES = {}
+'KeyA0 KeyS1 KeyD2 KeyF3 KeyH4 KeyG5 KeyZ6 KeyX7 KeyC8 KeyV9 IntlBackslash:10 KeyB11 KeyQ12 KeyW13 KeyE14 KeyR15 KeyY16 KeyT17 Digit1:18 Digit2:19 Digit3:20 Digit4:21 Digit6:22 Digit5:23 Equal24 Digit9:25 Digit7:26 Minus27 Digit8:28 Digit0:29 BracketRight30 KeyO31 KeyU32 BracketLeft33 KeyI34 KeyP35 Enter36 KeyL37 KeyJ38 Quote39 KeyK40 Semicolon41 Backslash42 Comma43 Slash44 KeyN45 KeyM46 Period47 Tab48 Space49 Backquote50 Backspace51 Escape53 MetaRight54 MetaLeft55 OSRight54 OSLeft55 ShiftLeft56 CapsLock57 AltLeft58 ControlLeft59 ShiftRight60 AltRight61 ControlRight62 NumpadDecimal65 NumpadMultiply67 NumpadAdd69 NumLock71 NumpadDivide75 NumpadEnter76 NumpadSubtract78 NumpadEqual81 Numpad0:82 Numpad1:83 Numpad2:84 Numpad3:85 Numpad4:86 Numpad5:87 Numpad6:88 Numpad7:89 Numpad8:91 Numpad9:92 F5:96 F6:97 F7:98 F3:99 F8:100 F9:101 F11:103 F10:109 F12:111 Home115 PageUp116 Delete117 F4:118 End119 F2:120 PageDown121 F1:122 ArrowLeft123 ArrowRight124 ArrowDown125 ArrowUp126'
+  .split(' ').forEach(s => { const m = s.includes(':') ? s.split(':') : s.match(/^(\D+)(\d+)$/).slice(1); CODES[m[0]] = +m[1] })
+const MODKEYS = new Set([54, 55, 56, 57, 58, 59, 60, 61, 62])
+const held = new Set()
+const key = (c, down, m) => send(0x13, c, down ? 1 : 0, m)
+const tapKey = (c, m) => { key(c, 1, m); key(c, 0, m) }
+function letGo() { held.clear(); pressed.clear(); send(0x17) }
+let pasteTimer = 0
+typer.value = ' '
+typer.addEventListener('focus', () => typer.setSelectionRange(1, 1))
+addEventListener('keydown', e => {
+  if (!live || !ready || !$('gate').hidden || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return
+  const c = CODES[e.code]
+  // On-screen keyboards report letters unreliably; their text arrives as input events instead.
+  const printable = e.key.length > 1 ? false : !(e.ctrlKey || e.metaKey || e.altKey)
+  if (e.isComposing || c === undefined || (touchy && printable)) {
+    if (!touchy || !['Backspace', 'Enter'].includes(e.key)) return
+    e.preventDefault(); tapKey(e.key === 'Enter' ? 36 : 51, mods(e)); return
+  }
+  const cmdV = c === 9 && (onMac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey
+  if (cmdV) {  // The paste event follows and carries this device's clipboard.
+    if (!e.repeat) { clearTimeout(pasteTimer); pasteTimer = setTimeout(() => tapKey(9, 8), 200) }
+    return
+  }
+  e.preventDefault()
+  // macOS browsers send no keyup for keys pressed while Command is down.
+  if (e.metaKey && !MODKEYS.has(c)) { tapKey(c, mods(e)); return }
+  held.add(c); key(c, 1, mods(e))
+})
+addEventListener('keyup', e => {
+  const c = CODES[e.code]
+  if (c === undefined || !held.has(c)) return
+  e.preventDefault(); held.delete(c); key(c, 0, mods(e))
+  if (c === 54 || c === 55) for (const k of [...held]) if (!MODKEYS.has(k)) { held.delete(k); key(k, 0, mods(e)) }
+})
+addEventListener('blur', letGo)
+addEventListener('paste', e => {
+  if (!$('gate').hidden) return
+  clearTimeout(pasteTimer); e.preventDefault()
+  const t = e.clipboardData.getData('text/plain')
+  if (t) sendText(0x15, t); else tapKey(9, 8)
+})
+typer.addEventListener('beforeinput', e => {
+  if (e.isComposing || e.inputType === 'insertCompositionText') return
+  e.preventDefault()
+  if (e.inputType.startsWith('delete')) tapKey(51, e.inputType.includes('Word') ? 4 : 0)
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') tapKey(36, 0)
+  else if (e.data) sendText(0x14, e.data)
+})
+typer.addEventListener('compositionend', e => { if (e.data) sendText(0x14, e.data); typer.value = ' ' })
+
+// ------------------------------------------------------------ clipboard from the Mac
+function putCopy(text) {
+  const t = document.createElement('textarea')
+  t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'
+  document.body.append(t); t.select()
+  let ok = false
+  try { ok = document.execCommand('copy') } catch {}
+  t.remove(); if (!touchy) typer.focus({ preventScroll: true })
+  return ok
+}
+function copied(text) {
+  if (!touchy && document.hasFocus() && putCopy(text)) { note('clip'); return }
+  note('clip', 'Text was copied on the Mac.', 'Copy it here', () => { if (putCopy(text)) { note('clip'); say('Copied.') } })
+  setTimeout(() => note('clip'), 12000)
+}
+
+// ------------------------------------------------------------ menu
+// Shortcuts the browser or this device keeps for itself.
+for (const [name, c, m] of [['Esc', 53, 0], ['Tab', 48, 0], ['⌘ Tab', 48, 8], ['⌘ Space', 49, 8], ['⌘ W', 13, 8], ['⌘ Q', 12, 8], ['⌘ T', 17, 8], ['⌘ N', 45, 8], ['Spaces', 126, 2]]) {
+  const b = document.createElement('button'); b.textContent = name
+  b.onclick = () => {
+    const mod = m === 8 ? 55 : m === 2 ? 59 : 0
+    if (mod) key(mod, 1, m)
+    tapKey(c, m)
+    if (mod) key(mod, 0, 0)
+  }
+  $('keys').append(b)
+}
+$('dot').onclick = () => { const h = $('menu').hidden = !$('menu').hidden; $('dot').setAttribute('aria-expanded', String(!h)); stats() }
+$('mode').value = ['0', '1', '2'].includes(store.get('mode')) ? store.get('mode') : '0'
+$('mode').onchange = () => { store.set('mode', $('mode').value); send(0x16, +$('mode').value); typer.focus() }
+const root = document.documentElement
+if (!root.requestFullscreen) document.querySelector('[data-do=full]').hidden = true
+if (!touchy) document.querySelector('[data-do=type]').hidden = true
+$('menu').addEventListener('click', e => {
+  const what = e.target.dataset && e.target.dataset.do
+  if (what === 'type') { $('menu').hidden = true; typer.focus() }
+  if (what === 'fit') { zoom = 1; panX = panY = 0; layout() }
+  if (what === 'full') document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()
+  if (what === 'forget') { store.set('code', ''); code = ''; parked = true; stopAll(); ready = false; $('menu').hidden = true; paintState(); gate() }
+})
+layout()
+connect()
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+/// The little HTTP and WebSocket that Bloodstream needs. Pure functions over bytes.
+namespace bloodstream
+
+pub const MAX_HEAD: u64 = 16384
+/// Clipboard text is the largest thing a viewer sends.
+pub const MAX_MESSAGE: u64 = 1_048_576
+
+pub struct Head {
+    pub method: str
+    pub path: str
+    pub host: str
+    pub origin: str
+    pub ws_key: str
+    pub upgrade: bool
+    pub gzip: bool
+    pub len: u64
+}
+
+pub enum HeadResult {
+    More
+    Bad
+    Got(Head)
+}
+
+priv fn head_end(rx: [u8]) -> Option<u64> {
+    if rx.len() < 4 { return .None }
+    for i in 0..rx.len() - 3 {
+        if rx[i] == '\r' && rx[i + 1] == '\n' && rx[i + 2] == '\r' && rx[i + 3] == '\n' { return .Some(i + 4) }
+    }
+    .None
+}
+
+/// Reads one request head from the start of `rx`.
+pub fn read_head(rx: [u8]) -> HeadResult {
+    let .Some(end) = head_end(rx) else {
+        return if rx.len() > MAX_HEAD { .Bad } else { .More }
+    }
+    if end > MAX_HEAD { return .Bad }
+    let text = std.bytes.to_str(rx[0..end]) ?? ""
+    let lines = text.split("\r\n")
+    let first = lines[0].split(" ")
+    if first.len() != 3 || !first[2].starts_with("HTTP/1.") { return .Bad }
+    let head = Head { method: first[0].clone(), path: first[1].clone(), host: "", origin: "", ws_key: "", upgrade: false, gzip: false, len: end }
+    for i in 1..lines.len() {
+        let line = lines[i]
+        let colon = line.find(":") ?? line.len()
+        if colon == line.len() { continue }
+        let label = line[0..colon].clone()
+        let name = std.text.ascii_lower_str(label)
+        let value = line[colon + 1..line.len()].trim()
+        if name == "host" {
+            if head.host != "" { return .Bad }
+            head.host = std.text.ascii_lower_str(value)
+        } else if name == "origin" {
+            head.origin = std.text.ascii_lower_str(value)
+        } else if name == "sec-websocket-key" {
+            head.ws_key = value.clone()
+        } else if name == "upgrade" {
+            head.upgrade = std.text.ascii_lower_str(value) == "websocket"
+        } else if name == "accept-encoding" {
+            head.gzip = value.contains("gzip")
+        }
+    }
+    .Got(head)
+}
+
+/// Only an IP address, `localhost` or a `.local` name is this Mac. Anything else is another
+/// site's name pointed at it, which is how a web page would try to reach a private server.
+pub fn host_ok(host: str) -> bool {
+    if host == "" { return false }
+    if host.starts_with("[") {
+        let close = host.find("]") ?? return false
+        let ip = try { let _ = std.sys.Ipv6Addr.parse(host[1..close])?; true } catch { std.Malformed { .. } => false }
+        return ip
+    }
+    let colon = host.find(":") ?? host.len()
+    let name = host[0..colon]
+    if name == "localhost" || name.ends_with(".local") { return true }
+    try { let _ = std.sys.Ipv4Addr.parse(name)?; true } catch { std.Malformed { .. } => false }
+}
+
+/// The page must have come from the same address the socket is opened to.
+pub fn origin_ok(host: str, origin: str) -> bool { host != "" && origin == "http://${host}" }
+
+pub fn accept_key(key: str) -> str {
+    let joined = std.bytes.Bytes.new()
+    joined.push_str(key)
+    joined.push_str("258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+    std.enc.base64_str(std.crypto.sha1(joined), .Standard)
+}
+
+pub enum Frame {
+    More
+    Bad
+    Message { body: Vec<u8>, used: u64 }
+    Control { used: u64 }
+    Close
+}
+
+/// Reads one masked client frame. Bloodstream's own page sends each message as one binary frame.
+pub fn read_frame(rx: [u8]) -> Frame {
+    if rx.len() < 2 { return .More }
+    let op = rx[0] & 0x0f
+    if (rx[0] & 0xf0) != 0x80 || (rx[1] & 0x80) == 0 { return .Bad }
+    let short = (rx[1] & 0x7f).to_u64()
+    let at: u64 = 2
+    let n: u64 = short
+    if short == 126 {
+        if rx.len() < 4 { return .More }
+        n = (rx[2].to_u64() << 8) | rx[3].to_u64()
+        at = 4
+    } else if short == 127 {
+        if rx.len() < 10 { return .More }
+        n = std.bytes.load_u64_be(rx, 2)
+        at = 10
+    }
+    if n > MAX_MESSAGE { return .Bad }
+    if rx.len() < at + 4 + n { return .More }
+    let body = at + 4
+    if op == 8 { return .Close }
+    if op == 9 || op == 10 { return .Control { used: body + n } }
+    if op != 2 { return .Bad }
+    let out: Vec<u8> = Vec.with_capacity(n)
+    for i in 0..n { out.push(rx[body + i] ^ rx[at + (i & 3)]) }
+    .Message { body: move out, used: body + n }
+}
+
+/// Appends the header of one unmasked binary frame of `n` bytes.
+pub fn push_frame_head(mut out: std.bytes.Bytes, n: u64) {
+    out.push_byte(0x82)
+    if n < 126 {
+        out.push_byte(n.to_u8())
+    } else if n < 65536 {
+        out.push_byte(126)
+        out.push_u16_be(n.to_u16())
+    } else {
+        out.push_byte(127)
+        out.push_u64_be(n)
+    }
+}
+
+pub fn le16(b: [u8], at: u64) -> u32 { b[at].to_u32() | (b[at + 1].to_u32() << 8) }
+pub fn le32(b: [u8], at: u64) -> u32 { le16(b, at) | (le16(b, at + 2) << 16) }
+/// A signed 16-bit value.
+pub fn le_i16(b: [u8], at: u64) -> i32 {
+    let v = le16(b, at).to_i32()
+    if v > 32767 { v - 65536 } else { v }
+}

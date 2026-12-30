@@ -1,0 +1,26 @@
+/// The macOS layer in `native/bloodstream.m`. No call here waits on capture or encoding.
+namespace bloodstream
+
+pub extern service Mac {
+    fn init() -> i32 = "bloodstream_init"
+    fn drain_wake() = "bloodstream_drain_wake"
+    fn capture(on: i32, cursor: i32, scale: u32) = "bloodstream_capture"
+    fn request(quality: u32, full: i32, refine: i32) = "bloodstream_request"
+    fn video(on: i32, kbps: u32) = "bloodstream_video"
+    fn reset() = "bloodstream_reset"
+    fn pending_len() -> u32 = "bloodstream_pending_len"
+    fn take(mut out: [u8]) -> u32 = "bloodstream_take"
+    fn status() -> u32 = "bloodstream_status"
+    fn ask_permissions() = "bloodstream_ask_permissions"
+    fn move_to(x: u32, y: u32, mods: u32) = "bloodstream_move"
+    fn button(b: u32, down: i32, clicks: u32, mods: u32) = "bloodstream_button"
+    fn scroll(dx: i32, dy: i32, mods: u32) = "bloodstream_scroll"
+    fn key(code: u32, down: i32, mods: u32) = "bloodstream_key"
+    fn text(s: [u8]) = "bloodstream_text"
+    fn release_all() = "bloodstream_release_all"
+    fn clip_mark() = "bloodstream_clip_mark"
+    fn clip_set(s: [u8]) = "bloodstream_clip_set"
+    fn clip_take(mut out: [u8]) -> u32 = "bloodstream_clip_take"
+    fn tune_socket(fd: i32) = "bloodstream_tune_socket"
+    fn local_peer(fd: i32) -> u64 = "bloodstream_local_peer"
+}
