@@ -1,3 +1,5 @@
+[![BloodPkg](https://bloodpkg.org/badge/fayazara/bloodstream.svg)](https://bloodpkg.org/pkg/fayazara/bloodstream/)
+
 <p align="center"><img src="assets/icon.png" width="180" alt="A glossy red mouse pointer, dripping"></p>
 <h1 align="center">Bloodstream</h1>
 
