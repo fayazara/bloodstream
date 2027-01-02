@@ -231,10 +231,11 @@ setInterval(() => {
     live.send(b)
     note('weak', quiet > WEAK ? 'Wi‑Fi is weak. Waiting for the Mac…' : '')
   }
+  watchFilm()
   stats()
 }, PING)
 function wake() { if (!document.hidden && !parked && (!live || now() - heard > 2000) && now() - startedAt > 300) { tries = 0; connect() } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); else wake() })
+document.addEventListener('visibilitychange', () => { if (document.hidden) { letGo(); return } if (reel) reel.asked = 0; wake(); watchFilm() })
 addEventListener('pageshow', wake); addEventListener('online', wake)
 
 let pageBuild = 0, ready = false, pieces = [], size = 0, frames = 0, bytes = 0, painting = Promise.resolve()
@@ -365,7 +366,7 @@ function noFilm(why) {
 function filmOn() {
   filmOff()
   const ms = new Source(), url = URL.createObjectURL(ms)
-  const me = reel = { ms, url, buf: null, queue: [], acks: [], n: 0, at: 0, w: 0, h: 0, type: '', since: 0, keyAt: 0, trim: 0, jump: -1, shown: 0, asked: 0, watch: 0 }
+  const me = reel = { ms, url, buf: null, queue: [], acks: [], n: 0, at: 0, w: 0, h: 0, type: '', since: 0, keyAt: 0, trim: 0, jump: -1, shown: 0, asked: 0, watch: 0, seen: -1, stuck: 0 }
   filmBox.src = url
   ms.addEventListener('sourceopen', () => { if (me === reel) pump() })
   const go = filmBox.play()
@@ -435,11 +436,33 @@ function settle(me) {
   if (!canvas.hidden && filmBox.readyState >= 2) { canvas.hidden = true; filmBox.hidden = false; layout() }
   if (filmBox.hidden && filmBox.readyState >= 2) filmBox.hidden = false
   if (me.jump >= 0) { filmBox.currentTime = Math.max(me.jump, b.start(b.length - 1)); me.jump = -1 }
-  // Behind the newest frame: hurry. Far behind: ask for a key frame and jump to it.
-  const behind = b.end(b.length - 1) - filmBox.currentTime
+  keepUp(me)
+}
+// How far the picture is behind the newest frame, in seconds. Below zero: it has run past it.
+function lag() {
+  const b = filmBox.buffered
+  return b.length ? b.end(b.length - 1) - filmBox.currentTime : 0
+}
+// Behind the newest frame: hurry. Far behind, or past it: ask for a key frame and jump to it.
+// The clock of a hidden tab runs on past the newest frame, and would then wait there for
+// frames that are as far away as the tab was hidden.
+function keepUp(me) {
+  const behind = lag()
   filmBox.playbackRate = behind > .3 ? 4 : behind > .15 ? 1.5 : 1
-  if (!me.asked && (behind > .7 || me.since > 9e7)) { me.asked = 1; send(0x18) }
+  const past = behind < -.1 && !document.hidden
+  if ((behind > .7 || past || me.since > 9e7) && (!me.asked || now() - me.asked > 2000)) { me.asked = now(); send(0x18) }
   if (filmBox.paused) filmBox.play().catch(() => {})
+}
+// The connection can be fine while the picture stands still: if asking does not help, start again.
+function watchFilm() {
+  const me = reel
+  if (!me || !me.buf || !live || !ready || document.hidden) { if (me) me.stuck = 0; return }
+  keepUp(me)
+  const behind = lag(), at = filmBox.currentTime
+  if (behind >= -.1 && (behind < .3 || at !== me.seen)) me.stuck = 0
+  else if (!me.stuck) me.stuck = now()
+  else if (now() - me.stuck > 4000) { console.warn('picture stuck, starting again'); connect() }
+  me.seen = at
 }
 let zoom = 1, panX = 0, panY = 0, scale = 1, left = 0, top_ = 0, viewW = innerWidth, viewH = innerHeight
 function layout() {
